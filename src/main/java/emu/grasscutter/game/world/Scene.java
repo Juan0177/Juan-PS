@@ -58,6 +58,9 @@ import lombok.*;
 import static emu.grasscutter.GameConstants.ENTITY_ID_BIT_SHIFT;
 
 public class Scene {
+    // Crystallize shards: the client keeps these across chambers (LevelEntity_ClearLocalGadgets whitelist).
+    private static final Set<Integer> KEPT_CLIENT_GADGETS = Set.of(70900344, 70900345, 70900346, 70900347);
+
     @Getter private final World world;
     @Getter private final SceneData sceneData;
     @Getter private final List<Player> players;
@@ -269,6 +272,23 @@ public class Scene {
 
         if (this.getChallenge() != null && this.getChallenge().inProgress()) {
             player.sendPacket(new PacketDungeonChallengeFinishNotify(this.getChallenge()));
+        }
+
+        // The gadget removal below broadcasts after the player has left getPlayers(), so the player's own
+        // client gadgets (summons, monster fields their client hosts) stay on their client, and a next scene
+        // on the same level (the chambers of an abyss floor) keeps showing them. Tell that player now.
+        var ownClientGadgets =
+                this.getEntities().values().stream()
+                        .filter(
+                                e ->
+                                        e instanceof EntityClientGadget gadget
+                                                && gadget.getOwner() == player
+                                                && !KEPT_CLIENT_GADGETS.contains(gadget.getGadgetId()))
+                        .toList();
+        if (!ownClientGadgets.isEmpty()) {
+            player.sendPacket(
+                    new PacketSceneEntityDisappearNotify(
+                            ownClientGadgets, VisionType.VisionType_VISION_REMOVE));
         }
 
         getPlayers().remove(player);
