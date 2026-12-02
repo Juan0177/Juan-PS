@@ -138,8 +138,6 @@ Parked at field 20000 and up until verified. These are not current client field 
 - `StoreWeightLimitNotify`: CDHAIJGOKFC, DKIEKFJMMIH, OAJHCKBKFPP, reliquary_count_limit, KADABCKKMGA, \_beyond_hall_facility_count_limit
 - `TeamEnterSceneInfo`: JFAHOBMFLFE, FOMPMBNENPH
 - `TowerAllDataRsp`: commemorative_reward_id, EFABCDDNIFA, valid_tower_record_num, skip_to_floor_index, GKIFECKDHKD
-- `TowerCurLevelRecord`: cur_level_index, cur_floor_id
-- `TowerLevelEndNotify`: continue_state, next_floor_id
 - `TowerLevelStarCondData`: cond_value, star_cond_index
 - `TpsAmmunitionChange`: ammunition_config_id
 - `TrialAvatarActivityDetailInfo`: CBPJGGEBMBI

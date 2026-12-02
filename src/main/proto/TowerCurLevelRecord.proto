@@ -4,11 +4,13 @@ option java_package = "emu.grasscutter.net.proto";
 
 import "TowerTeam.proto";
 
+// 7.2 client numbers for the two fields the export parked at 20000/20001, read from the client's
+// tower module (field 3 is the level index, 8 the floor id); parked, the HUD showed "Floor 0 Chamber 0".
 message TowerCurLevelRecord {
   repeated TowerTeam tower_team_list = 1;
   repeated uint32 buff_id_list = 9;
-  uint32 cur_level_index = 20000;
-  uint32 cur_floor_id = 20001;
+  uint32 cur_level_index = 3;
+  uint32 cur_floor_id = 8;
   bool is_empty = 7;
   bool is_upper_part = 2;
 }

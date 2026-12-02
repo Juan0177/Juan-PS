@@ -4,10 +4,12 @@ option java_package = "emu.grasscutter.net.proto";
 
 import "ItemParam.proto";
 
+// 7.2 client numbers for the two fields the export parked at 20000/20001: the end-win page reads
+// continue_state from field 10 and next_floor_id from field 5; parked, Continue was never offered.
 message TowerLevelEndNotify {
   repeated ItemParam reward_item_list = 1;
   repeated uint32 finished_star_cond_list = 4;
-  uint32 continue_state = 20000;
+  uint32 continue_state = 10;
   bool is_success = 11;
-  uint32 next_floor_id = 20001;
+  uint32 next_floor_id = 5;
 }
