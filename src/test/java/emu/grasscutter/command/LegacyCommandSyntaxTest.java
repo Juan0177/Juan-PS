@@ -189,6 +189,17 @@ class LegacyCommandSyntaxTest {
     }
 
     @Test
+    void selectorsAndOptionsAfterAPackedArgumentAreKept() {
+        assertEquals(
+                List.of("203", "--amount=60000", "@1"),
+                LegacyCommandSyntax.rewriteArguments("give", List.of("203", "x60000", "@1")));
+        assertEquals(
+                List.of("11509", "--level=90", "--refinement=5", "@1", "--amount=2"),
+                LegacyCommandSyntax.rewriteArguments(
+                        "give", List.of("11509", "lv90", "r5", "@1", "x2")));
+    }
+
+    @Test
     void renamedCommandsKeepTheirArguments() {
         assertEquals(List.of("restore", "hp", "--all"), route("heal all"));
         assertEquals(List.of("avatar", "stat", "set", "hp", "1000"), route("setStats hp 1000"));

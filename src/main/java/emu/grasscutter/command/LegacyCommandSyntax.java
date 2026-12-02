@@ -333,7 +333,11 @@ final class LegacyCommandSyntax {
         List<String> out = null;
         for (int i = 0; i < args.size(); i++) {
             String token = args.get(i);
-            if (isPassThrough(token)) continue;
+            if (isPassThrough(token)) {
+                // Keep @UID and options that follow a rewritten token (they were silently dropped).
+                if (out != null) out.add(token);
+                continue;
+            }
             for (Packed form : forms) {
                 Matcher match = form.pattern().matcher(token);
                 if (!match.matches()) continue;
