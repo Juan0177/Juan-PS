@@ -83,15 +83,15 @@ public class TowerTeamRecoveryTest {
     }
 
     @Test
-    @DisplayName("the mid-chamber team-change notify still builds and serialises to nothing")
+    @DisplayName("the mid-chamber team-change notify goes out on 7.2 CmdId 23124 with an empty body")
     public void middleLevelChangeTeamNotifyLoads() {
         // 7.0 does not name this message, so it keeps its 6.7 class - and a restored 6.7 class is
         // exactly where a corrupt embedded descriptor bites, at first load rather than at build.
-        // Its body is empty by design; only the CmdId carries meaning, and that is still unknown.
-        var proto =
-                emu.grasscutter.net.proto.TowerMiddleLevelChangeTeamNotifyOuterClass
-                        .TowerMiddleLevelChangeTeamNotify.newBuilder()
-                        .build();
-        assertEquals(0, proto.toByteArray().length);
+        // Its body is empty by design; only the CmdId carries meaning. The 7.2 client's tower
+        // module handles 23124 and sets its "Second Half" HUD flag; at 0 the server never sent it.
+        var packet =
+                new emu.grasscutter.server.packet.send.PacketTowerMiddleLevelChangeTeamNotify();
+        assertEquals(23124, packet.getOpcode());
+        assertEquals(0, packet.getData().length);
     }
 }

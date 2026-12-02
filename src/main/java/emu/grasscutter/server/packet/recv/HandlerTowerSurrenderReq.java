@@ -7,7 +7,6 @@ import emu.grasscutter.net.proto.PacketHeadOuterClass.PacketHead;
 import emu.grasscutter.net.proto.TowerSurrenderReqOuterClass.TowerSurrenderReq;
 import emu.grasscutter.server.game.GameSession;
 import emu.grasscutter.server.packet.send.PacketTowerCurLevelRecordChangeNotify;
-import emu.grasscutter.server.packet.send.PacketTowerMiddleLevelChangeTeamNotify;
 import emu.grasscutter.server.packet.send.PacketTowerSurrenderRsp;
 
 @Opcodes(PacketOpcodes.TowerSurrenderReq)
@@ -36,9 +35,8 @@ public class HandlerTowerSurrenderReq extends PacketHandler {
         boolean inTower = TowerAbyssFix.isInTowerDungeon(player);
 
         if (inTower && reconfigure) {
-            // Video 13.38.57: confirm succeeds (Rsp logged) but team UI never opens — client stays
-            // at the start key. Official empty MidLevel notify (7.0 CmdId 21707) is what opens the
-            // challenge team-config page; CurLevelRecord alone is not enough.
+            // No TowerMiddleLevelChangeTeamNotify here: on 7.2 it marks the HUD "Second Half",
+            // wrong for a restarted chamber (it was never on the wire before, CmdId was 0).
             var tower = player.getTowerManager();
             tower.beginAwaitingTeamReconfigure();
             tower.restartCurrentChamber();
@@ -47,7 +45,6 @@ public class HandlerTowerSurrenderReq extends PacketHandler {
             // Clear "run in progress" banner first, then push floor+teams for the picker prefill.
             player.sendPacket(PacketTowerCurLevelRecordChangeNotify.empty());
             tower.notifyCurLevelRecordChange();
-            player.sendPacket(new PacketTowerMiddleLevelChangeTeamNotify());
             var scene = player.getScene();
             if (scene != null) {
                 scene.setDontDestroyWhenEmpty(false);

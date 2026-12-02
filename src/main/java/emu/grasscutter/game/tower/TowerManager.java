@@ -23,20 +23,11 @@ import lombok.*;
 
 public class TowerManager extends BasePlayerManager {
     /**
-     * Mid-half transition cutscene: {@code Cs_TowerV2_Stands_Down_Convert}. It used to be 59, which
-     * is an Enkanomiya cutscene, together with a ShowLoadingScreen whose random LoadingTips text
-     * (including client test strings) showed up between the halves. The official mid-level notify
-     * that shows the proper text has no known 7.1 CmdId.
-     */
-    private static final int MID_HALF_CUTSCENE_ID = 150;
-    /**
-     * Minimum real-time seconds before the team swap. The swap normally happens when the cutscene
-     * finishes; {@link #MID_HALF_FALLBACK_SECONDS} covers a cutscene that never reports back.
-     * {@link emu.grasscutter.server.scheduler.ServerTaskScheduler} delays are in <b>seconds</b>
-     * (one scheduler tick ≈ one wall-clock second), not {@code tickRateMs} game-loop ticks.
+     * Real-time seconds between the upper half's end and the team swap. The 7.2 client plays no
+     * cutscene here: TowerMiddleLevelChangeTeamNotify alone switches its HUD to the second half
+     * (cutscene 150 is the Imaginarium Theater intro on 7.2, 59 an Enkanomiya one).
      */
     private static final int MID_HALF_TRANSITION_SECONDS = 1;
-    private static final int MID_HALF_FALLBACK_SECONDS = 10;
 
     private static final List<DungeonSettleListener> towerDungeonSettleListener =
             List.of(new TowerDungeonSettleListener());
@@ -53,12 +44,12 @@ public class TowerManager extends BasePlayerManager {
     /** Last chamber star count computed while a challenge was still available. */
     private int lastSettledStars = 0;
 
-    /** Pending lower-half swap while cutscene 59 / loading tip is showing. */
+    /** Pending lower-half swap during the mid-half transition. */
     @Getter private boolean midHalfCutscenePending;
     private int pendingMidHalfTeamId = -1;
     private Position pendingMidHalfPos;
     private Position pendingMidHalfRot;
-    /** Wall-clock earliest time the mid-half swap may run (CutSceneFinish is often instant). */
+    /** Wall-clock earliest time the mid-half swap may run (the scheduler can fire early). */
     private long midHalfEarliestSwapMs;
     /**
      * Snapshot of abyss team GUIDs at mid-half start. {@link TowerData#abyssTeamGuids} can be
@@ -1193,27 +1184,25 @@ public class TowerManager extends BasePlayerManager {
                     .warn("Tower mid-half end upper challenge uid={}: {}", player.getUid(), t.toString());
         }
 
-        int delayTicks = secondsToSchedulerDelay(MID_HALF_FALLBACK_SECONDS);
+        int delayTicks = secondsToSchedulerDelay(MID_HALF_TRANSITION_SECONDS);
         Grasscutter.getLogger()
                 .info(
-                        "Tower mid-half uid={} teamId={} fallback={}s (schedulerDelay={}) pos={}",
+                        "Tower mid-half uid={} teamId={} swap in {}s (schedulerDelay={}) pos={}",
                         player.getUid(),
                         teamId,
-                        MID_HALF_FALLBACK_SECONDS,
+                        MID_HALF_TRANSITION_SECONDS,
                         delayTicks,
                         bornPos);
 
-        // Flip UI to the lower half during the hold.
         player
                 .getSession()
                 .send(
                         new PacketTowerCurLevelRecordChangeNotify(
                                 getTowerData().currentFloorId, getCurrentLevel(), false, player));
 
+        // The 7.2 client ignores is_upper_part in CurLevelRecordChangeNotify; only this notify sets
+        // its "Second Half" flag (TowerEnterLevelRsp clears it again).
         player.sendPacket(new PacketTowerMiddleLevelChangeTeamNotify());
-        player.sendPacket(new PacketCutsceneBeginNotify(MID_HALF_CUTSCENE_ID));
-        Grasscutter.getLogger()
-                .info("Tower mid-half uid={} cutscene={}", player.getUid(), MID_HALF_CUTSCENE_ID);
 
         final int applyTeamId = teamId;
         player
@@ -1224,28 +1213,9 @@ public class TowerManager extends BasePlayerManager {
                             if (!midHalfCutscenePending || pendingMidHalfTeamId != applyTeamId) {
                                 return;
                             }
-                            Grasscutter.getLogger()
-                                    .info(
-                                            "Tower mid-half fallback swap uid={} after {}s",
-                                            player.getUid(),
-                                            MID_HALF_FALLBACK_SECONDS);
                             completeMidHalfSwap();
                         },
                         delayTicks);
-    }
-
-    /** Prevent GM playback of the cutscene ID while a lower-half swap is pending. */
-    public boolean isAwaitingCutsceneFinish(int cutsceneId) {
-        return cutsceneId == MID_HALF_CUTSCENE_ID && midHalfCutscenePending;
-    }
-
-    /** The mid-half cutscene finished → swap once the minimum hold has passed. */
-    public void onMidHalfCutsceneFinished(int cutsceneId) {
-        if (cutsceneId != MID_HALF_CUTSCENE_ID) return;
-        if (!midHalfCutscenePending) return;
-        Grasscutter.getLogger()
-                .info("Tower mid-half CutSceneFinish uid={} → swap", player.getUid());
-        completeMidHalfSwap();
     }
 
     private void completeMidHalfSwap() {
