@@ -1080,7 +1080,8 @@ public class ScriptLib {
         // Record the explicit script kill before looking up a spawned entity.
         var group = scriptManager.getGroupById(groupId);
         if (group != null && group.gadgets != null
-                && group.gadgets.containsKey(configId.toint())) {
+                && group.gadgets.containsKey(configId.toint())
+                && SceneScriptManager.keepsScriptKills(scriptManager.getScene().getSceneType())) {
             var instance = scriptManager.getGroupInstanceById(groupId);
             if (instance != null && instance.markScriptGadgetDestroyed(configId.toint())) {
                 instance.save();

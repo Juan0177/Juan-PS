@@ -933,6 +933,15 @@ public class SceneScriptManager {
                 && (!oneoff || !persistent || !ordinaryDead);
     }
 
+    /**
+     * Lua kill tombstones are open-world state. A dungeon is rebuilt on every entry, so a
+     * KillEntityByConfigId there (e.g. abyss 12-3 removing its start key 3001) must not
+     * suppress the gadget on the next run.
+     */
+    public static boolean keepsScriptKills(SceneType sceneType) {
+        return sceneType != SceneType.SCENE_DUNGEON;
+    }
+
     public List<EntityGadget> getGadgetsInGroupSuite(
             SceneGroupInstance groupInstance, SceneSuite suite) {
         var group = groupInstance.getLuaGroup();
@@ -942,7 +951,8 @@ public class SceneScriptManager {
                             var entity = scene.getEntityByConfigId(m.config_id, group.id);
                             return shouldSpawnGadget(
                                     entity != null && entity.getGroupId() == group.id,
-                                    groupInstance.isScriptGadgetDestroyed(m.config_id),
+                                    keepsScriptKills(scene.getSceneType())
+                                            && groupInstance.isScriptGadgetDestroyed(m.config_id),
                                     m.isOneoff,
                                     // Many oculus gather points are oneoff without persistent.
                                     m.persistent
