@@ -23,11 +23,11 @@ import lombok.*;
 
 public class TowerManager extends BasePlayerManager {
     /**
-     * Real-time seconds between the upper half's end and the team swap. The 7.2 client plays no
-     * cutscene here: TowerMiddleLevelChangeTeamNotify alone switches its HUD to the second half
-     * (cutscene 150 is the Imaginarium Theater intro on 7.2, 59 an Enkanomiya one).
+     * Real-time seconds between the upper half's end and the team swap: the 2 s the swap took when
+     * it last worked in game. TowerMiddleLevelChangeTeamNotify follows the swap; see
+     * {@link #applyMidHalfTeamSwap}.
      */
-    private static final int MID_HALF_TRANSITION_SECONDS = 1;
+    private static final int MID_HALF_TRANSITION_SECONDS = 2;
 
     private static final List<DungeonSettleListener> towerDungeonSettleListener =
             List.of(new TowerDungeonSettleListener());
@@ -1200,9 +1200,6 @@ public class TowerManager extends BasePlayerManager {
                         new PacketTowerCurLevelRecordChangeNotify(
                                 getTowerData().currentFloorId, getCurrentLevel(), false, player));
 
-        // The 7.2 client ignores is_upper_part in CurLevelRecordChangeNotify; only this notify sets
-        // its "Second Half" flag (TowerEnterLevelRsp clears it again).
-        player.sendPacket(new PacketTowerMiddleLevelChangeTeamNotify());
 
         final int applyTeamId = teamId;
         player
@@ -1345,6 +1342,10 @@ public class TowerManager extends BasePlayerManager {
         this.fillTeamEnergy();
         // Lower team entities are new — re-attach moon blessing / floor LevelEntity abilities.
         notifyTowerLevelEntityAbilities();
+        // Only after the team packets: the 7.2 client sets its "Second Half" HUD flag from this notify
+        // alone (is_upper_part is ignored), and the same handler opens a ChangeStage loading curtain.
+        // Sent before the swap, the client kept the upper team.
+        player.sendPacket(new PacketTowerMiddleLevelChangeTeamNotify());
         // Re-assert the lower half after ability/team packets (client often snaps back to the upper half).
         for (int sec : new int[] {1, 2, 3}) {
             final int at = sec;
